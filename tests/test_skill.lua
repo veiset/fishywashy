@@ -2,60 +2,42 @@
 
 local CharacterInfo = ns.CharacterInfo
 
-local FOOD_BUFF = { name = "Well Fed", expires = GAME_TIME + 900,
-    lines = { { "Well Fed" }, { "Your Fishing Skill is increased by 8." } } }
-
-local function Reset()
-    SKILL = { rank = 150, modifier = 0 }
-    BUFFS, GEAR_TOOLTIPS = {}, {}
-end
-
 test("rank only", function()
-    Reset()
-    local skill = CharacterInfo.GetFishingSkill()
-    expect_eq(skill.rank, 150, "rank")
-    expect_eq(skill.lure, 0, "bait")
-    expect_eq(skill.total, 150, "total")
+    expect_eq(CharacterInfo.GetFishingSkill(), { rank = 150, lure = 0, gear = 0, buffs = 0, total = 150 })
+end)
+
+test("no skill for a character without Fishing", function()
+    SKILL.rank = nil
+    expect_eq(CharacterInfo.GetFishingSkill(), nil)
 end)
 
 test("bait comes from the game's modifier", function()
-    Reset()
-    SKILL.modifier = 75
+    ApplyBait(75)
     local skill = CharacterInfo.GetFishingSkill()
     expect_eq(skill.lure, 75, "bait")
     expect_eq(skill.total, 225, "total")
 end)
 
--- Yivry's report: the game's modifier holds the food as well as the bait
+-- Reported for 1.5.0: the game's modifier holds the food as well as the bait, so the food was
+-- counted twice and shown as part of the bait
 test("food is counted once, with bait", function()
-    Reset()
-    SKILL.modifier = 75 + 8
-    BUFFS = { FOOD_BUFF }
-    local skill = CharacterInfo.GetFishingSkill()
-    expect_eq(skill.buffs, 8, "buffs")
-    expect_eq(skill.lure, 75, "bait")
-    expect_eq(skill.total, 150 + 75 + 8, "total")
+    ApplyBait(75)
+    EatFishingFood(8)
+    expect_eq(CharacterInfo.GetFishingSkill(), { rank = 150, lure = 75, gear = 0, buffs = 8, total = 233 })
 end)
 
 test("food is counted once, without bait", function()
-    Reset()
-    SKILL.modifier = 8
-    BUFFS = { FOOD_BUFF }
-    local skill = CharacterInfo.GetFishingSkill()
-    expect_eq(skill.lure, 0, "bait")
-    expect_eq(skill.total, 158, "total")
+    EatFishingFood(8)
+    expect_eq(CharacterInfo.GetFishingSkill(), { rank = 150, lure = 0, gear = 0, buffs = 8, total = 158 })
 end)
 
 test("buffs that only mention fishing don't raise the skill", function()
-    Reset()
     BUFFS = { { name = "Uncommon Fishing", lines = { { "Uncommon Fishing" }, { "Catch 2 more fish" } } } }
-    local skill = CharacterInfo.GetFishingSkill()
-    expect_eq(skill.buffs, 0, "buffs")
+    expect_eq(CharacterInfo.GetFishingSkill().buffs, 0, "buffs")
     expect_eq(CharacterInfo.GetOtherFishingBuff().name, "Uncommon Fishing", "other fishing buff")
 end)
 
-test("gear bonuses from Equip lines and enchants", function()
-    Reset()
+test("gear bonuses from Equip lines and enchants, not requirements", function()
     GEAR_TOOLTIPS[16] = { { "Arcanite Fishing Pole" }, { "Equip: Increased Fishing +35." },
         { "Requires Fishing (300)" } }
     GEAR_TOOLTIPS[10] = { { "Gloves" }, { "Enchanted: Fishing +2" } }
@@ -64,22 +46,23 @@ test("gear bonuses from Equip lines and enchants", function()
     expect_eq(skill.total, 187, "total")
 end)
 
-test("the food buff's time left", function()
-    Reset()
-    BUFFS = { FOOD_BUFF }
+test("the food buff's time left counts down, then is gone", function()
+    EatFishingFood(8)
     CharacterInfo.GetFishingSkill()
-    expect_near(CharacterInfo.GetFoodBuffTimeLeft(), FOOD_BUFF.expires - GAME_TIME, "time left")
+    expect_near(CharacterInfo.GetFoodBuffTimeLeft(), 900, "at first")
+    Wait(60)
+    expect_near(CharacterInfo.GetFoodBuffTimeLeft(), 840, "a minute later")
+    Wait(900)
+    expect_eq(CharacterInfo.GetFoodBuffTimeLeft(), nil, "after it ran out")
 end)
 
+-- Addons can't read buffs in combat
 test("in combat the last buffs read are kept", function()
-    Reset()
-    SKILL.modifier = 8
-    BUFFS = { FOOD_BUFF }
+    EatFishingFood(8)
     CharacterInfo.GetFishingSkill()
     IN_COMBAT = true
     BUFFS = {}
     local skill = CharacterInfo.GetFishingSkill()
-    IN_COMBAT = false
     expect_eq(skill.buffs, 8, "buffs")
     expect_eq(skill.total, 158, "total")
 end)

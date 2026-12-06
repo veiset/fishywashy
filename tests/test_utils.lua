@@ -17,10 +17,10 @@ test("clock", function()
 end)
 
 test("time since", function()
-    expect_eq(Utils.FormatTimeSince(NOW - 12), "12s ago")
-    expect_eq(Utils.FormatTimeSince(NOW - 300), "5m ago")
-    expect_eq(Utils.FormatTimeSince(NOW - 3 * 3600), "3h ago")
-    expect_eq(Utils.FormatTimeSince(NOW - 2 * 86400), "2d ago")
+    expect_eq(Utils.FormatTimeSince(time() - 12), "12s ago")
+    expect_eq(Utils.FormatTimeSince(time() - 300), "5m ago")
+    expect_eq(Utils.FormatTimeSince(time() - 3 * 3600), "3h ago")
+    expect_eq(Utils.FormatTimeSince(time() - 2 * 86400), "2d ago")
 end)
 
 test("item name from a link", function()
@@ -30,4 +30,8 @@ end)
 
 test("count and percent", function()
     expect_eq(Utils.FormatCount(6, 46.2), "6 (46%)")
+end)
+
+test("coloured text", function()
+    expect_eq(Utils.Color("none", Utils.RED), "|cffff4040none|r")
 end)
