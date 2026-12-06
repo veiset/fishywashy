@@ -20,8 +20,8 @@ function CharacterInfo.HasFishingPole()
     return classID == WEAPON_CLASS and subclassID == FISHING_POLE_SUBCLASS
 end
 
--- The trained fishing rank, and the temporary bonus on top of it, which in practice is the
--- applied bait. nil if Fishing isn't found.
+-- The trained fishing rank, and the temporary bonus on top of it: the applied bait plus buffs
+-- such as fishing food. nil if Fishing isn't found.
 local function GetRankAndLure()
     if GetProfessions then
         -- Newer clients: Fishing is the fourth profession slot
@@ -123,9 +123,13 @@ end
 -- Fishing skill and where it comes from: { rank, lure, gear, buffs, total }, or nil if
 -- Fishing isn't found
 function CharacterInfo.GetFishingSkill()
-    local rank, lure = GetRankAndLure()
+    local rank, modifier = GetRankAndLure()
     if not rank then return nil end
-    local skill = { rank = rank, lure = lure or 0, gear = GetGearBonus(), buffs = GetBuffBonus() }
+    -- The game's modifier holds the buffs, such as food, as well as the bait, so take them out
+    -- to leave only the bait and not count the buffs twice
+    local buffs = GetBuffBonus()
+    local lure = math.max((modifier or 0) - buffs, 0)
+    local skill = { rank = rank, lure = lure, gear = GetGearBonus(), buffs = buffs }
     skill.total = skill.rank + skill.lure + skill.gear + skill.buffs
     return skill
 end
