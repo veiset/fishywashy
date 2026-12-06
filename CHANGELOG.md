@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1
+
+- Fixed fishing food being counted twice in the Fishing skill total, and being shown as part of the bait bonus when bait was applied
+
 ## 1.5.0
 
 - Added Camper's Lure (+60 Fishing) to the bait buttons
