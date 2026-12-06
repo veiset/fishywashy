@@ -6,6 +6,7 @@ ignore:
     - RELEASE_NOTES.md
     - CLAUDE.md
     - docs
+    - tests
 
 manual-changelog:
     filename: RELEASE_NOTES.md
